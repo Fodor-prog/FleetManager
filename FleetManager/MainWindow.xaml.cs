@@ -14,6 +14,15 @@ namespace FleetManager
     public partial class MainWindow : Window
     {
         private List<Gepjarmu> gepjarmuvek = new();
+        private List<OsszesitettAdat> osszesitettAdatok = new();
+
+        private class OsszesitettAdat
+        {
+            public string Adattipus { get; set; } = string.Empty;
+            public string Azonosito { get; set; } = string.Empty;
+            public string Kapcsolat { get; set; } = string.Empty;
+            public string Reszletek { get; set; } = string.Empty;
+        }
 
         public MainWindow()
         {
@@ -32,6 +41,7 @@ namespace FleetManager
             btnKilometerallasokMenu.Click += BtnKilometerallasokMenu_Click;
 
             txtGepjarmuKereses.TextChanged += TxtGepjarmuKereses_TextChanged;
+            txtOsszesitettKereses.TextChanged += TxtOsszesitettKereses_TextChanged;
 
             pnlAttekintes.Visibility = Visibility.Collapsed;
             pnlKezdolap.Visibility = Visibility.Visible;
@@ -43,6 +53,7 @@ namespace FleetManager
         {
             await GepjarmuvekBetolteseAsync();
             await DashboardFrissiteseAsync();
+            await OsszesitettAdatokBetolteseAsync();
         }
 
         private async void BtnAttekintes_Click(
@@ -58,6 +69,7 @@ namespace FleetManager
 
             await GepjarmuvekBetolteseAsync();
             await DashboardFrissiteseAsync();
+            await OsszesitettAdatokBetolteseAsync();
         }
 
         private void BtnGepjarmuvekMenu_Click(
@@ -119,11 +131,8 @@ namespace FleetManager
             {
                 await using var db = new FleetManagerDbContext();
 
-                int gepjarmuvekSzama = await db.Gepjarmuvek
-                    .CountAsync();
-
-                int munkavallalokSzama = await db.Munkavallalok
-                    .CountAsync();
+                int gepjarmuvekSzama = await db.Gepjarmuvek.CountAsync();
+                int munkavallalokSzama = await db.Munkavallalok.CountAsync();
 
                 var kilometerAdatok = await db.Kilometerallasok
                     .AsNoTracking()
@@ -155,7 +164,6 @@ namespace FleetManager
 
                     long elsoKilometer = rendezettAdatok.First().Kilometer;
                     long utolsoKilometer = rendezettAdatok.Last().Kilometer;
-
                     long megtettKilometer = utolsoKilometer - elsoKilometer;
 
                     if (megtettKilometer > 0)
@@ -185,6 +193,175 @@ namespace FleetManager
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
             }
+        }
+
+        private async Task OsszesitettAdatokBetolteseAsync()
+        {
+            try
+            {
+                await using var db = new FleetManagerDbContext();
+
+                var munkavallalok = await db.Munkavallalok
+                    .AsNoTracking()
+                    .OrderBy(m => m.Nev)
+                    .ToListAsync();
+
+                var jarmuvek = await db.Gepjarmuvek
+                    .Include(g => g.Munkavallalo)
+                    .AsNoTracking()
+                    .OrderBy(g => g.Rendszam)
+                    .ToListAsync();
+
+                var szervizelesek = await db.Szervizelesek
+                    .Include(s => s.Gepjarmu)
+                    .AsNoTracking()
+                    .OrderByDescending(s => s.SzervizDatum)
+                    .ToListAsync();
+
+                var kilometerallasok = await db.Kilometerallasok
+                    .Include(k => k.Gepjarmu)
+                    .AsNoTracking()
+                    .OrderByDescending(k => k.Datum)
+                    .ToListAsync();
+
+                var adatok = new List<OsszesitettAdat>();
+
+                foreach (var munkavallalo in munkavallalok)
+                {
+                    adatok.Add(new OsszesitettAdat
+                    {
+                        Adattipus = "Munkavállaló",
+                        Azonosito = munkavallalo.DolgozoID.ToString(),
+                        Kapcsolat = "–",
+                        Reszletek =
+                            $"Név: {munkavallalo.Nev}\n" +
+                            $"Részleg: {ErtekVagyKotojel(munkavallalo.Reszleg)}\n" +
+                            $"E-mail: {ErtekVagyKotojel(munkavallalo.Email)}\n" +
+                            $"Telefonszám: {ErtekVagyKotojel(munkavallalo.Telefonszam)}"
+                    });
+                }
+
+                foreach (var gepjarmu in jarmuvek)
+                {
+                    adatok.Add(new OsszesitettAdat
+                    {
+                        Adattipus = "Gépjármű",
+                        Azonosito = gepjarmu.GepjarmuID.ToString(),
+                        Kapcsolat =
+                            gepjarmu.Munkavallalo?.Nev
+                            ?? "Nincs hozzárendelve",
+                        Reszletek =
+                            $"Rendszám: {gepjarmu.Rendszam}\n" +
+                            $"Márka: {gepjarmu.Marka}\n" +
+                            $"Modell: {gepjarmu.Modell}\n" +
+                            $"Évjárat: {gepjarmu.Evjarat?.ToString() ?? "–"}\n" +
+                            $"Alvázszám: {ErtekVagyKotojel(gepjarmu.Alvazszam)}\n" +
+                            $"Üzemanyag: {ErtekVagyKotojel(gepjarmu.Uzemanyag)}\n" +
+                            $"Kilométeróra: {gepjarmu.Kilometerora:N0} km\n" +
+                            $"Műszaki lejárat: {DatumVagyKotojel(gepjarmu.MuszakiLejarat)}\n" +
+                            $"Biztosítás lejárat: {DatumVagyKotojel(gepjarmu.BiztositasLejarat)}\n" +
+                            $"Állapot: {gepjarmu.Allapot}\n" +
+                            $"Dolgozóazonosító: {gepjarmu.DolgozoID?.ToString() ?? "–"}"
+                    });
+                }
+
+                foreach (var szervizeles in szervizelesek)
+                {
+                    adatok.Add(new OsszesitettAdat
+                    {
+                        Adattipus = "Szervizelés",
+                        Azonosito = szervizeles.SzervizID.ToString(),
+                        Kapcsolat =
+                            szervizeles.Gepjarmu?.Rendszam
+                            ?? $"Gépjármű #{szervizeles.GepjarmuID}",
+                        Reszletek =
+                            $"Gépjármű-azonosító: {szervizeles.GepjarmuID}\n" +
+                            $"Dátum: {szervizeles.SzervizDatum:yyyy.MM.dd}\n" +
+                            $"Típus: {szervizeles.SzervizTipus}\n" +
+                            $"Leírás: {ErtekVagyKotojel(szervizeles.Leiras)}\n" +
+                            $"Költség: {szervizeles.Koltseg:N0} Ft\n" +
+                            $"Kilométeróra: {(szervizeles.Kilometerora.HasValue ? $"{szervizeles.Kilometerora.Value:N0} km" : "–")}"
+                    });
+                }
+
+                foreach (var kilometerallas in kilometerallasok)
+                {
+                    adatok.Add(new OsszesitettAdat
+                    {
+                        Adattipus = "Kilométeróra-állás",
+                        Azonosito = kilometerallas.KilometerID.ToString(),
+                        Kapcsolat =
+                            kilometerallas.Gepjarmu?.Rendszam
+                            ?? $"Gépjármű #{kilometerallas.GepjarmuID}",
+                        Reszletek =
+                            $"Gépjármű-azonosító: {kilometerallas.GepjarmuID}\n" +
+                            $"Rögzítés dátuma: {kilometerallas.Datum:yyyy.MM.dd}\n" +
+                            $"Kilométeróra-állás: {kilometerallas.Kilometer:N0} km"
+                    });
+                }
+
+                osszesitettAdatok = adatok;
+
+                OsszesitettAdatokSzurese();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Nem sikerült betölteni az összesített adatokat.\n\n{ex.Message}",
+                    "FleetManager – Adatbázishiba",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+        private static string ErtekVagyKotojel(string? ertek)
+        {
+            return string.IsNullOrWhiteSpace(ertek)
+                ? "–"
+                : ertek;
+        }
+
+        private static string DatumVagyKotojel(DateTime? datum)
+        {
+            return datum.HasValue
+                ? datum.Value.ToString("yyyy.MM.dd")
+                : "–";
+        }
+
+        private void TxtOsszesitettKereses_TextChanged(
+            object sender,
+            TextChangedEventArgs e)
+        {
+            OsszesitettAdatokSzurese();
+        }
+
+        private void OsszesitettAdatokSzurese()
+        {
+            string kereses = txtOsszesitettKereses.Text.Trim();
+
+            if (string.IsNullOrWhiteSpace(kereses))
+            {
+                dgOsszesitettAdatok.ItemsSource = osszesitettAdatok;
+                return;
+            }
+
+            var talalatok = osszesitettAdatok
+                .Where(a =>
+                    a.Adattipus.Contains(
+                        kereses,
+                        StringComparison.CurrentCultureIgnoreCase) ||
+                    a.Azonosito.Contains(
+                        kereses,
+                        StringComparison.CurrentCultureIgnoreCase) ||
+                    a.Kapcsolat.Contains(
+                        kereses,
+                        StringComparison.CurrentCultureIgnoreCase) ||
+                    a.Reszletek.Contains(
+                        kereses,
+                        StringComparison.CurrentCultureIgnoreCase))
+                .ToList();
+
+            dgOsszesitettAdatok.ItemsSource = talalatok;
         }
 
         private async Task GepjarmuvekBetolteseAsync()

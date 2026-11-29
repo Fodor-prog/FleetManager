@@ -21,6 +21,7 @@
             <Setter Property="Padding" Value="20,0"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Cursor" Value="Hand"/>
+
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Background" Value="#344B68"/>
@@ -66,12 +67,14 @@
     </Window.Resources>
 
     <Grid>
+
         <Grid.RowDefinitions>
             <RowDefinition Height="70"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Background="#15253B">
+
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="240"/>
                 <ColumnDefinition Width="*"/>
@@ -92,9 +95,11 @@
                        HorizontalAlignment="Right"
                        VerticalAlignment="Center"
                        Margin="0,0,30,0"/>
+
         </Grid>
 
         <Grid Grid.Row="1">
+
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="240"/>
                 <ColumnDefinition Width="*"/>
@@ -128,13 +133,15 @@
                 <Button x:Name="btnKilometerallasokMenu"
                         Content="Kilométeróra-állások"
                         Style="{StaticResource MenuButtonStyle}"/>
+
             </StackPanel>
 
             <Grid Grid.Column="1">
 
                 <ScrollViewer x:Name="pnlKezdolap"
                               Visibility="Collapsed"
-                              VerticalScrollBarVisibility="Auto">
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
 
                     <StackPanel Margin="30">
 
@@ -154,6 +161,7 @@
 
                             <Border Style="{StaticResource StatCardStyle}">
                                 <StackPanel>
+
                                     <TextBlock Text="Összes gépjármű"
                                                FontSize="13"
                                                Foreground="#718096"/>
@@ -166,11 +174,13 @@
                                                FontSize="12"
                                                Foreground="#718096"
                                                Margin="0,8,0,0"/>
+
                                 </StackPanel>
                             </Border>
 
                             <Border Style="{StaticResource StatCardStyle}">
                                 <StackPanel>
+
                                     <TextBlock Text="Munkavállalók"
                                                FontSize="13"
                                                Foreground="#718096"/>
@@ -183,11 +193,13 @@
                                                FontSize="12"
                                                Foreground="#718096"
                                                Margin="0,8,0,0"/>
+
                                 </StackPanel>
                             </Border>
 
                             <Border Style="{StaticResource StatCardStyle}">
                                 <StackPanel>
+
                                     <TextBlock Text="Nyilvántartott megtett km"
                                                FontSize="13"
                                                Foreground="#718096"/>
@@ -203,8 +215,10 @@
                                                FontSize="12"
                                                Foreground="#718096"
                                                Margin="0,8,0,0"/>
+
                                 </StackPanel>
                             </Border>
+
                         </UniformGrid>
 
                         <Border Background="White"
@@ -213,6 +227,7 @@
                                 Margin="0,25,0,0">
 
                             <StackPanel>
+
                                 <TextBlock Text="Mi a FleetManager?"
                                            FontSize="20"
                                            FontWeight="Bold"
@@ -264,7 +279,7 @@
                                            Foreground="#15253B"
                                            Margin="0,0,0,5"/>
 
-                                <TextBlock Text="Szervizelőzmények rögzítése gépjárművenként, dátummal, szerviztípussal, leírással, költséggel és kilométeróra-állással. A bejegyzések kereshetők és szerkeszthetők."
+                                <TextBlock Text="Szervizelőzmények rögzítése gépjárművenként, dátummal, szerviztípussal, leírással, költséggel és kilométeróra-állással. A bejegyzések kereshetők, szerkeszthetők és törölhetők."
                                            TextWrapping="Wrap"
                                            FontSize="13"
                                            LineHeight="21"
@@ -277,7 +292,7 @@
                                            Foreground="#15253B"
                                            Margin="0,0,0,5"/>
 
-                                <TextBlock Text="Dátumhoz kötött kilométeróra-bejegyzések rögzítése, keresése, szerkesztése és törlése. Az adatok segítségével követhető a járművek futásteljesítményének változása."
+                                <TextBlock Text="Dátumhoz kötött kilométeróra-bejegyzések rögzítése, keresése, szerkesztése és törlése. Az aktuális kilométeróra-állás a legfrissebb nyilvántartott bejegyzéshez igazodik."
                                            TextWrapping="Wrap"
                                            FontSize="13"
                                            LineHeight="21"
@@ -290,10 +305,108 @@
                                            LineHeight="19"
                                            Foreground="#718096"
                                            Margin="0,10,0,0"/>
+
                             </StackPanel>
+
+                        </Border>
+
+                        <Border Background="White"
+                                CornerRadius="10"
+                                Padding="25"
+                                Margin="0,25,0,30">
+
+                            <Grid>
+
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0"
+                                           Text="Összesített adatok"
+                                           FontSize="20"
+                                           FontWeight="Bold"
+                                           Foreground="#15253B"
+                                           Margin="0,0,0,10"/>
+
+                                <TextBlock Grid.Row="1"
+                                           Text="A gépjárművek, munkavállalók, szervizelések és kilométeróra-állások közös, csak olvasható nyilvántartása."
+                                           TextWrapping="Wrap"
+                                           FontSize="13"
+                                           Foreground="#718096"
+                                           Margin="0,0,0,20"/>
+
+                                <StackPanel Grid.Row="2"
+                                            Margin="0,0,0,15">
+
+                                    <TextBlock Text="Keresés az összes adat között"
+                                               FontSize="12"
+                                               Foreground="#718096"
+                                               Margin="0,0,0,5"/>
+
+                                    <TextBox x:Name="txtOsszesitettKereses"
+                                             Style="{StaticResource SearchStyle}"
+                                             ToolTip="Keresés adattípus, azonosító, kapcsolódó rekord vagy részletes adatok alapján"/>
+
+                                </StackPanel>
+
+                                <DataGrid Grid.Row="3"
+                                          x:Name="dgOsszesitettAdatok"
+                                          Height="390"
+                                          AutoGenerateColumns="False"
+                                          IsReadOnly="True"
+                                          CanUserAddRows="False"
+                                          SelectionMode="Single"
+                                          SelectionUnit="FullRow"
+                                          GridLinesVisibility="Horizontal"
+                                          HeadersVisibility="Column"
+                                          BorderThickness="0"
+                                          HorizontalScrollBarVisibility="Auto"
+                                          VerticalScrollBarVisibility="Auto">
+
+                                    <DataGrid.Columns>
+
+                                        <DataGridTextColumn Header="Adattípus"
+                                                            Binding="{Binding Adattipus}"
+                                                            Width="125"/>
+
+                                        <DataGridTextColumn Header="Azonosító"
+                                                            Binding="{Binding Azonosito}"
+                                                            Width="110"/>
+
+                                        <DataGridTextColumn Header="Kapcsolat"
+                                                            Binding="{Binding Kapcsolat}"
+                                                            Width="140"/>
+
+                                        <DataGridTemplateColumn Header="Részletes adatok"
+                                                                Width="420">
+
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+
+                                                    <TextBlock Text="{Binding Reszletek}"
+                                                               TextWrapping="Wrap"
+                                                               Padding="8,6"
+                                                               FontSize="12"
+                                                               Foreground="#34465C"/>
+
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+
+                                        </DataGridTemplateColumn>
+
+                                    </DataGrid.Columns>
+
+                                </DataGrid>
+
+                            </Grid>
+
                         </Border>
 
                     </StackPanel>
+
                 </ScrollViewer>
 
                 <Grid x:Name="pnlAttekintes"
@@ -318,6 +431,7 @@
 
                         <Border Style="{StaticResource StatCardStyle}">
                             <StackPanel>
+
                                 <TextBlock Text="Összes gépjármű"
                                            Foreground="#718096"
                                            FontSize="13"/>
@@ -325,11 +439,13 @@
                                 <TextBlock x:Name="txtOsszesGepjarmu"
                                            Text="0"
                                            Style="{StaticResource StatNumberStyle}"/>
+
                             </StackPanel>
                         </Border>
 
                         <Border Style="{StaticResource StatCardStyle}">
                             <StackPanel>
+
                                 <TextBlock Text="Aktív járművek"
                                            Foreground="#718096"
                                            FontSize="13"/>
@@ -337,11 +453,13 @@
                                 <TextBlock x:Name="txtAktivGepjarmu"
                                            Text="0"
                                            Style="{StaticResource StatNumberStyle}"/>
+
                             </StackPanel>
                         </Border>
 
                         <Border Style="{StaticResource StatCardStyle}">
                             <StackPanel>
+
                                 <TextBlock Text="Szervizben"
                                            Foreground="#718096"
                                            FontSize="13"/>
@@ -349,11 +467,13 @@
                                 <TextBlock x:Name="txtSzervizben"
                                            Text="0"
                                            Style="{StaticResource StatNumberStyle}"/>
+
                             </StackPanel>
                         </Border>
 
                         <Border Style="{StaticResource StatCardStyle}">
                             <StackPanel>
+
                                 <TextBlock Text="Lejáró műszakik"
                                            Foreground="#718096"
                                            FontSize="13"/>
@@ -361,8 +481,10 @@
                                 <TextBlock x:Name="txtLejaroMuszaki"
                                            Text="0"
                                            Style="{StaticResource StatNumberStyle}"/>
+
                             </StackPanel>
                         </Border>
+
                     </UniformGrid>
 
                     <Border Grid.Row="2"
@@ -372,6 +494,7 @@
                             Margin="0,25,0,0">
 
                         <Grid>
+
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
@@ -411,7 +534,9 @@
                                     <Button x:Name="btnUjGepjarmu"
                                             Content="+ Új gépjármű"
                                             Style="{StaticResource PrimaryButtonStyle}"/>
+
                                 </StackPanel>
+
                             </Grid>
 
                             <TextBox Grid.Row="1"
@@ -459,9 +584,13 @@
                                                         Width="200"/>
 
                                 </DataGrid.Columns>
+
                             </DataGrid>
+
                         </Grid>
+
                     </Border>
+
                 </Grid>
 
                 <views:MunkavallalokView x:Name="munkavallalokView"
@@ -472,7 +601,11 @@
 
                 <views:KilometerallasokView x:Name="kilometerallasokView"
                                             Visibility="Collapsed"/>
+
             </Grid>
+
         </Grid>
+
     </Grid>
+
 </Window>
