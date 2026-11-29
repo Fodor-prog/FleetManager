@@ -29,6 +29,7 @@ namespace FleetManager
             btnGepjarmuvekMenu.Click += BtnGepjarmuvekMenu_Click;
             btnMunkavallalokMenu.Click += BtnMunkavallalokMenu_Click;
             btnSzervizelesekMenu.Click += BtnSzervizelesekMenu_Click;
+            btnKilometerallasokMenu.Click += BtnKilometerallasokMenu_Click;
 
             txtGepjarmuKereses.TextChanged += TxtGepjarmuKereses_TextChanged;
         }
@@ -60,6 +61,8 @@ namespace FleetManager
         {
             pnlAttekintes.Visibility = Visibility.Collapsed;
             szervizelesekView.Visibility = Visibility.Collapsed;
+            kilometerallasokView.Visibility = Visibility.Collapsed;
+
             munkavallalokView.Visibility = Visibility.Visible;
         }
 
@@ -69,13 +72,28 @@ namespace FleetManager
         {
             pnlAttekintes.Visibility = Visibility.Collapsed;
             munkavallalokView.Visibility = Visibility.Collapsed;
+            kilometerallasokView.Visibility = Visibility.Collapsed;
+
             szervizelesekView.Visibility = Visibility.Visible;
+        }
+
+        private void BtnKilometerallasokMenu_Click(
+            object sender,
+            RoutedEventArgs e)
+        {
+            pnlAttekintes.Visibility = Visibility.Collapsed;
+            munkavallalokView.Visibility = Visibility.Collapsed;
+            szervizelesekView.Visibility = Visibility.Collapsed;
+
+            kilometerallasokView.Visibility = Visibility.Visible;
         }
 
         private void GepjarmuvekNezetMegjelenitese()
         {
             munkavallalokView.Visibility = Visibility.Collapsed;
             szervizelesekView.Visibility = Visibility.Collapsed;
+            kilometerallasokView.Visibility = Visibility.Collapsed;
+
             pnlAttekintes.Visibility = Visibility.Visible;
         }
 

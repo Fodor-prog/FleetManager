@@ -130,7 +130,8 @@
                         Content="Szervizelések"
                         Style="{StaticResource MenuButtonStyle}"/>
 
-                <Button Content="Kilométeróra-állások"
+                <Button x:Name="btnKilometerallasokMenu"
+                        Content="Kilométeróra-állások"
                         Style="{StaticResource MenuButtonStyle}"/>
 
             </StackPanel>
@@ -263,7 +264,7 @@
                                      x:Name="txtGepjarmuKereses"
                                      Style="{StaticResource SearchStyle}"
                                      Margin="0,0,0,15"
-                                     ToolTip="Keresés rendszám, márka, modell, évjárat vagy állapot alapján"/>
+                                     ToolTip="Keresés rendszám, márka, modell, évjárat, állapot vagy munkavállaló alapján"/>
 
                             <DataGrid Grid.Row="2"
                                       x:Name="dgGepjarmuvek"
@@ -318,6 +319,9 @@
 
                 <views:SzervizelesekView x:Name="szervizelesekView"
                                          Visibility="Collapsed"/>
+
+                <views:KilometerallasokView x:Name="kilometerallasokView"
+                                            Visibility="Collapsed"/>
 
             </Grid>
 
