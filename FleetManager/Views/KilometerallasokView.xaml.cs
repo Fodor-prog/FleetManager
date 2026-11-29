@@ -177,6 +177,8 @@ namespace FleetManager.Views
                 btnKilometerTorles.IsEnabled = false;
 
                 await using var db = new FleetManagerDbContext();
+                await using var tranzakcio =
+                    await db.Database.BeginTransactionAsync();
 
                 Kilometerallas? kilometerallas = await db.Kilometerallasok
                     .FindAsync(kivalasztottKilometerallas.KilometerID);
@@ -193,22 +195,49 @@ namespace FleetManager.Views
                     return;
                 }
 
+                int gepjarmuId = kilometerallas.GepjarmuID;
+
                 db.Kilometerallasok.Remove(kilometerallas);
 
                 await db.SaveChangesAsync();
 
+                var legutolsoBejegyzes = await db.Kilometerallasok
+                    .AsNoTracking()
+                    .Where(k => k.GepjarmuID == gepjarmuId)
+                    .OrderByDescending(k => k.Datum)
+                    .ThenByDescending(k => k.KilometerID)
+                    .Select(k => new { k.Kilometer })
+                    .FirstOrDefaultAsync();
+
+                if (legutolsoBejegyzes != null)
+                {
+                    Gepjarmu? gepjarmu = await db.Gepjarmuvek
+                        .FindAsync(gepjarmuId);
+
+                    if (gepjarmu != null)
+                    {
+                        gepjarmu.Kilometerora = legutolsoBejegyzes.Kilometer;
+                    }
+                }
+
+                await db.SaveChangesAsync();
+                await tranzakcio.CommitAsync();
+
                 MessageBox.Show(
-                    "A kilométeróra-bejegyzés sikeresen törölve!",
+                    "A kilométeróra-bejegyzés sikeresen törölve!" +
+                    (legutolsoBejegyzes != null
+                        ? "\nA gépjármű aktuális kilométeróra-állása is frissült."
+                        : "\nNem maradt kilométeróra-előzmény, ezért a gépjármű korábbi aktuális értékét megtartottuk."),
                     "FleetManager – Sikeres törlés",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
 
                 await KilometerallasokBetolteseAsync();
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException ex)
             {
                 MessageBox.Show(
-                    "Nem sikerült törölni a kilométeróra-bejegyzést az adatbázisból.",
+                    $"Nem sikerült törölni a kilométeróra-bejegyzést az adatbázisból.\n\n{ex.GetBaseException().Message}",
                     "FleetManager – Törlési hiba",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);

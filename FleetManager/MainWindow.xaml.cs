@@ -32,6 +32,9 @@ namespace FleetManager
             btnKilometerallasokMenu.Click += BtnKilometerallasokMenu_Click;
 
             txtGepjarmuKereses.TextChanged += TxtGepjarmuKereses_TextChanged;
+
+            pnlAttekintes.Visibility = Visibility.Collapsed;
+            pnlKezdolap.Visibility = Visibility.Visible;
         }
 
         private async void MainWindow_Loaded(
@@ -39,13 +42,22 @@ namespace FleetManager
             RoutedEventArgs e)
         {
             await GepjarmuvekBetolteseAsync();
+            await DashboardFrissiteseAsync();
         }
 
-        private void BtnAttekintes_Click(
+        private async void BtnAttekintes_Click(
             object sender,
             RoutedEventArgs e)
         {
-            GepjarmuvekNezetMegjelenitese();
+            pnlAttekintes.Visibility = Visibility.Collapsed;
+            munkavallalokView.Visibility = Visibility.Collapsed;
+            szervizelesekView.Visibility = Visibility.Collapsed;
+            kilometerallasokView.Visibility = Visibility.Collapsed;
+
+            pnlKezdolap.Visibility = Visibility.Visible;
+
+            await GepjarmuvekBetolteseAsync();
+            await DashboardFrissiteseAsync();
         }
 
         private void BtnGepjarmuvekMenu_Click(
@@ -59,6 +71,7 @@ namespace FleetManager
             object sender,
             RoutedEventArgs e)
         {
+            pnlKezdolap.Visibility = Visibility.Collapsed;
             pnlAttekintes.Visibility = Visibility.Collapsed;
             szervizelesekView.Visibility = Visibility.Collapsed;
             kilometerallasokView.Visibility = Visibility.Collapsed;
@@ -70,6 +83,7 @@ namespace FleetManager
             object sender,
             RoutedEventArgs e)
         {
+            pnlKezdolap.Visibility = Visibility.Collapsed;
             pnlAttekintes.Visibility = Visibility.Collapsed;
             munkavallalokView.Visibility = Visibility.Collapsed;
             kilometerallasokView.Visibility = Visibility.Collapsed;
@@ -81,6 +95,7 @@ namespace FleetManager
             object sender,
             RoutedEventArgs e)
         {
+            pnlKezdolap.Visibility = Visibility.Collapsed;
             pnlAttekintes.Visibility = Visibility.Collapsed;
             munkavallalokView.Visibility = Visibility.Collapsed;
             szervizelesekView.Visibility = Visibility.Collapsed;
@@ -90,11 +105,86 @@ namespace FleetManager
 
         private void GepjarmuvekNezetMegjelenitese()
         {
+            pnlKezdolap.Visibility = Visibility.Collapsed;
             munkavallalokView.Visibility = Visibility.Collapsed;
             szervizelesekView.Visibility = Visibility.Collapsed;
             kilometerallasokView.Visibility = Visibility.Collapsed;
 
             pnlAttekintes.Visibility = Visibility.Visible;
+        }
+
+        private async Task DashboardFrissiteseAsync()
+        {
+            try
+            {
+                await using var db = new FleetManagerDbContext();
+
+                int gepjarmuvekSzama = await db.Gepjarmuvek
+                    .CountAsync();
+
+                int munkavallalokSzama = await db.Munkavallalok
+                    .CountAsync();
+
+                var kilometerAdatok = await db.Kilometerallasok
+                    .AsNoTracking()
+                    .Select(k => new
+                    {
+                        k.GepjarmuID,
+                        k.Datum,
+                        k.KilometerID,
+                        k.Kilometer
+                    })
+                    .ToListAsync();
+
+                long osszesMegtettKilometer = 0;
+
+                var jarmuCsoportok = kilometerAdatok
+                    .GroupBy(k => k.GepjarmuID);
+
+                foreach (var jarmuCsoport in jarmuCsoportok)
+                {
+                    var rendezettAdatok = jarmuCsoport
+                        .OrderBy(k => k.Datum)
+                        .ThenBy(k => k.KilometerID)
+                        .ToList();
+
+                    if (rendezettAdatok.Count < 2)
+                    {
+                        continue;
+                    }
+
+                    long elsoKilometer = rendezettAdatok.First().Kilometer;
+                    long utolsoKilometer = rendezettAdatok.Last().Kilometer;
+
+                    long megtettKilometer = utolsoKilometer - elsoKilometer;
+
+                    if (megtettKilometer > 0)
+                    {
+                        osszesMegtettKilometer += megtettKilometer;
+                    }
+                }
+
+                txtDashboardGepjarmuvek.Text =
+                    gepjarmuvekSzama.ToString("N0");
+
+                txtDashboardMunkavallalok.Text =
+                    munkavallalokSzama.ToString("N0");
+
+                txtDashboardKilometer.Text =
+                    $"{osszesMegtettKilometer:N0} km";
+            }
+            catch (Exception ex)
+            {
+                txtDashboardGepjarmuvek.Text = "–";
+                txtDashboardMunkavallalok.Text = "–";
+                txtDashboardKilometer.Text = "–";
+
+                MessageBox.Show(
+                    $"Nem sikerült betölteni a flottaáttekintés adatait.\n\n{ex.Message}",
+                    "FleetManager – Adatbázishiba",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
         }
 
         private async Task GepjarmuvekBetolteseAsync()

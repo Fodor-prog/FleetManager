@@ -3,6 +3,7 @@ using FleetManager.Models;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 
 namespace FleetManager.Views
@@ -141,11 +142,12 @@ namespace FleetManager.Views
                 btnMentes.IsEnabled = false;
 
                 await using var db = new FleetManagerDbContext();
+                await using var tranzakcio = await db.Database.BeginTransactionAsync();
 
-                bool letezikGepjarmu = await db.Gepjarmuvek
-                    .AnyAsync(g => g.GepjarmuID == kivalasztottGepjarmu.GepjarmuID);
+                Gepjarmu? gepjarmu = await db.Gepjarmuvek
+                    .FindAsync(kivalasztottGepjarmu.GepjarmuID);
 
-                if (!letezikGepjarmu)
+                if (gepjarmu == null)
                 {
                     MessageBox.Show(
                         "A kiválasztott gépjármű már nem található az adatbázisban.",
@@ -156,6 +158,7 @@ namespace FleetManager.Views
                     return;
                 }
 
+                int? korabbiGepjarmuId = null;
                 Kilometerallas kilometerallas;
 
                 if (szerkesztettKilometerId.HasValue)
@@ -176,6 +179,7 @@ namespace FleetManager.Views
                     }
 
                     kilometerallas = meglevoKilometerallas;
+                    korabbiGepjarmuId = kilometerallas.GepjarmuID;
                 }
                 else
                 {
@@ -183,11 +187,26 @@ namespace FleetManager.Views
                     db.Kilometerallasok.Add(kilometerallas);
                 }
 
-                kilometerallas.GepjarmuID = kivalasztottGepjarmu.GepjarmuID;
+                kilometerallas.GepjarmuID = gepjarmu.GepjarmuID;
                 kilometerallas.Datum = datum;
                 kilometerallas.Kilometer = kilometer;
 
                 await db.SaveChangesAsync();
+
+                await AktualisKilometerFrissiteseAsync(
+                    db,
+                    gepjarmu.GepjarmuID);
+
+                if (korabbiGepjarmuId.HasValue &&
+                    korabbiGepjarmuId.Value != gepjarmu.GepjarmuID)
+                {
+                    await AktualisKilometerFrissiteseAsync(
+                        db,
+                        korabbiGepjarmuId.Value);
+                }
+
+                await db.SaveChangesAsync();
+                await tranzakcio.CommitAsync();
 
                 MessageBox.Show(
                     szerkesztettKilometerId.HasValue
@@ -218,6 +237,32 @@ namespace FleetManager.Views
             finally
             {
                 btnMentes.IsEnabled = true;
+            }
+        }
+
+        private static async Task AktualisKilometerFrissiteseAsync(
+            FleetManagerDbContext db,
+            int gepjarmuId)
+        {
+            var legutolsoBejegyzes = await db.Kilometerallasok
+                .AsNoTracking()
+                .Where(k => k.GepjarmuID == gepjarmuId)
+                .OrderByDescending(k => k.Datum)
+                .ThenByDescending(k => k.KilometerID)
+                .Select(k => new { k.Kilometer })
+                .FirstOrDefaultAsync();
+
+            if (legutolsoBejegyzes == null)
+            {
+                return;
+            }
+
+            Gepjarmu? gepjarmu = await db.Gepjarmuvek
+                .FindAsync(gepjarmuId);
+
+            if (gepjarmu != null)
+            {
+                gepjarmu.Kilometerora = legutolsoBejegyzes.Kilometer;
             }
         }
 
